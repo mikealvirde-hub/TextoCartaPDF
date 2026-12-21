@@ -2,7 +2,9 @@ name: Build TextoCarta PDF APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
@@ -24,6 +26,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Ensure Android API 35 SDK and licenses
+        shell: bash
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -33,12 +36,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Install Liberation Sans (Arial-metric TTF fonts) and xmllint
+      - name: Install fonts and tools
+        shell: bash
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-liberation2 libxml2-utils curl
 
-      - name: Assemble Android Gradle structure from flat root files
+      - name: Assemble Android project from flat files
         shell: bash
         run: |
           set -euo pipefail
@@ -94,10 +98,7 @@ jobs:
           cp ic_launcher.xml _android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           cp ic_launcher_round.xml _android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-          cp Models.kt UrlUtils.kt ReadabilityBridge.kt WebExtractor.kt \
-            HttpFallbackExtractor.kt PdfGenerator.kt PdfPreviewRenderer.kt \
-            HistoryStore.kt MainActivity.kt \
-            _android/app/src/main/java/com/mike/textocartapdf/
+          cp Models.kt UrlUtils.kt ReadabilityBridge.kt WebExtractor.kt HttpFallbackExtractor.kt PdfGenerator.kt PdfPreviewRenderer.kt HistoryStore.kt MainActivity.kt _android/app/src/main/java/com/mike/textocartapdf/
 
           for fn in LiberationSans-Regular.ttf LiberationSans-Bold.ttf LiberationSans-Italic.ttf; do
             FOUND=$(find /usr/share/fonts -name "$fn" | head -n 1 || true)
@@ -105,24 +106,13 @@ jobs:
             cp "$FOUND" "_android/app/src/main/assets/fonts/$fn"
           done
 
-          curl -fsSL "https://cdn.jsdelivr.net/npm/@mozilla/readability@0.6.0/Readability.js" \
-            -o _android/app/src/main/assets/Readability.js || \
-          curl -fsSL "https://raw.githubusercontent.com/mozilla/readability/0.6.0/Readability.js" \
-            -o _android/app/src/main/assets/Readability.js || \
-          curl -fsSL "https://raw.githubusercontent.com/mozilla/readability/main/Readability.js" \
-            -o _android/app/src/main/assets/Readability.js
+          curl -fsSL "https://cdn.jsdelivr.net/npm/@mozilla/readability@0.6.0/Readability.js" -o _android/app/src/main/assets/Readability.js || curl -fsSL "https://raw.githubusercontent.com/mozilla/readability/0.6.0/Readability.js" -o _android/app/src/main/assets/Readability.js || curl -fsSL "https://raw.githubusercontent.com/mozilla/readability/main/Readability.js" -o _android/app/src/main/assets/Readability.js
 
           BYTES=$(wc -c < _android/app/src/main/assets/Readability.js)
           test "$BYTES" -gt 10000 || { echo "Readability.js too small ($BYTES bytes)"; exit 1; }
-          grep -q "function Readability" _android/app/src/main/assets/Readability.js || {
-            echo "Readability.js missing expected function Readability declaration"; exit 1;
-          }
+          grep -q "function Readability" _android/app/src/main/assets/Readability.js || { echo "Readability.js missing expected function Readability declaration"; exit 1; }
 
-          xmllint --noout _android/app/src/main/AndroidManifest.xml \
-            _android/app/src/main/res/values/*.xml \
-            _android/app/src/main/res/xml/*.xml \
-            _android/app/src/main/res/drawable/*.xml \
-            _android/app/src/main/res/mipmap-anydpi-v26/*.xml
+          xmllint --noout _android/app/src/main/AndroidManifest.xml _android/app/src/main/res/values/*.xml _android/app/src/main/res/xml/*.xml _android/app/src/main/res/drawable/*.xml _android/app/src/main/res/mipmap-anydpi-v26/*.xml
           echo "All XML files validated cleanly."
 
       - name: Compile Debug APK
