@@ -169,9 +169,10 @@ object PdfGenerator {
         }
 
         fun closePage() {
-            if (pdf != null && currentPage != null) {
+            val page = currentPage
+            if (pdf != null && page != null) {
                 canvas?.let { drawFooter(it, pageNumber) }
-                pdf.finishPage(currentPage)
+                pdf.finishPage(page)
                 currentPage = null
                 canvas = null
             }
@@ -184,9 +185,11 @@ object PdfGenerator {
                 val info = PdfDocument.PageInfo.Builder(
                     LETTER_WIDTH_PT, LETTER_HEIGHT_PT, pageNumber
                 ).create()
-                currentPage = pdf.startPage(info)
-                canvas = currentPage!!.canvas
-                canvas?.drawColor(Color.WHITE)
+                val started = pdf.startPage(info)
+                currentPage = started
+                val pageCanvas = started.canvas
+                pageCanvas.drawColor(Color.WHITE)
+                canvas = pageCanvas
             }
             y = marginTop
         }

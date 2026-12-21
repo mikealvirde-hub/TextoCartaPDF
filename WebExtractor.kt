@@ -47,10 +47,13 @@ class WebExtractor(private val context: Context) {
 
             fun cleanup() {
                 mainHandler.removeCallbacksAndMessages(null)
-                if (webView.tag == requestId) {
-                    webView.stopLoading()
-                    webView.webViewClient = WebViewClient()
-                    webView.webChromeClient = null
+                try {
+                    if (webView.tag == requestId) {
+                        webView.stopLoading()
+                        webView.webViewClient = WebViewClient()
+                        webView.webChromeClient = null
+                    }
+                } catch (_: Exception) {
                 }
             }
 

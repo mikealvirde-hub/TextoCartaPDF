@@ -950,6 +950,8 @@ private fun PdfPreviewTab(
         return
     }
     val actionsEnabled = hasPdfFile && !isBuilding
+    val zoomVerticalScroll = rememberScrollState()
+    val zoomHorizontalScroll = rememberScrollState()
     Column(
         modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1032,7 +1034,7 @@ private fun PdfPreviewTab(
                 .background(Color(0xFF0A0F1A), RoundedCornerShape(12.dp))
                 .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
                 .let { mod ->
-                    if (zoomed) mod.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
+                    if (zoomed) mod.verticalScroll(zoomVerticalScroll).horizontalScroll(zoomHorizontalScroll)
                     else mod
                 },
             contentAlignment = Alignment.Center

@@ -10,28 +10,30 @@ class HistoryStore(context: Context) {
     private val articlesDir = File(context.filesDir, "articles").apply { mkdirs() }
     private val maxItems = 40
 
-    fun loadAll(): List<HistoryEntry> = try {
-        if (!indexFile.exists()) return emptyList()
-        val arr = JSONArray(indexFile.readText(Charsets.UTF_8))
-        val out = mutableListOf<HistoryEntry>()
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            out.add(
-                HistoryEntry(
-                    id = o.optString("id"),
-                    url = o.optString("url"),
-                    domain = o.optString("domain"),
-                    title = o.optString("title"),
-                    engineUsed = o.optString("engineUsed"),
-                    wordCount = o.optInt("wordCount"),
-                    pageCount = o.optInt("pageCount"),
-                    extractedAtMillis = o.optLong("extractedAtMillis")
+    fun loadAll(): List<HistoryEntry> {
+        return try {
+            if (!indexFile.exists()) return emptyList()
+            val arr = JSONArray(indexFile.readText(Charsets.UTF_8))
+            val out = mutableListOf<HistoryEntry>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                out.add(
+                    HistoryEntry(
+                        id = o.optString("id"),
+                        url = o.optString("url"),
+                        domain = o.optString("domain"),
+                        title = o.optString("title"),
+                        engineUsed = o.optString("engineUsed"),
+                        wordCount = o.optInt("wordCount"),
+                        pageCount = o.optInt("pageCount"),
+                        extractedAtMillis = o.optLong("extractedAtMillis")
+                    )
                 )
-            )
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
         }
-        out
-    } catch (_: Exception) {
-        emptyList()
     }
 
     fun save(article: ExtractedArticle, pageCount: Int): List<HistoryEntry> {
@@ -58,37 +60,39 @@ class HistoryStore(context: Context) {
         return current
     }
 
-    fun loadArticle(id: String): ExtractedArticle? = try {
-        val f = File(articlesDir, "$id.json")
-        if (!f.exists()) return null
-        val o = JSONObject(f.readText(Charsets.UTF_8))
-        val arr = o.optJSONArray("blocks") ?: JSONArray()
-        val blocks = mutableListOf<DocumentBlock>()
-        for (i in 0 until arr.length()) {
-            val b = arr.optJSONObject(i) ?: continue
-            blocks.add(
-                DocumentBlock(
-                    type = BlockType.valueOf(b.optString("type", BlockType.PARAGRAPH.name)),
-                    text = b.optString("text"),
-                    level = b.optInt("level", 0),
-                    marker = b.optString("marker", "")
+    fun loadArticle(id: String): ExtractedArticle? {
+        return try {
+            val f = File(articlesDir, "$id.json")
+            if (!f.exists()) return null
+            val o = JSONObject(f.readText(Charsets.UTF_8))
+            val arr = o.optJSONArray("blocks") ?: JSONArray()
+            val blocks = mutableListOf<DocumentBlock>()
+            for (i in 0 until arr.length()) {
+                val b = arr.optJSONObject(i) ?: continue
+                blocks.add(
+                    DocumentBlock(
+                        type = BlockType.valueOf(b.optString("type", BlockType.PARAGRAPH.name)),
+                        text = b.optString("text"),
+                        level = b.optInt("level", 0),
+                        marker = b.optString("marker", "")
+                    )
                 )
+            }
+            ExtractedArticle(
+                id = o.getString("id"),
+                url = o.optString("url"),
+                finalUrl = o.optString("finalUrl"),
+                domain = o.optString("domain"),
+                title = o.optString("title"),
+                byline = o.optString("byline"),
+                siteName = o.optString("siteName"),
+                engineUsed = o.optString("engineUsed"),
+                extractedAtMillis = o.optLong("extractedAtMillis"),
+                blocks = blocks
             )
+        } catch (_: Exception) {
+            null
         }
-        ExtractedArticle(
-            id = o.getString("id"),
-            url = o.optString("url"),
-            finalUrl = o.optString("finalUrl"),
-            domain = o.optString("domain"),
-            title = o.optString("title"),
-            byline = o.optString("byline"),
-            siteName = o.optString("siteName"),
-            engineUsed = o.optString("engineUsed"),
-            extractedAtMillis = o.optLong("extractedAtMillis"),
-            blocks = blocks
-        )
-    } catch (_: Exception) {
-        null
     }
 
     fun delete(id: String): List<HistoryEntry> {
